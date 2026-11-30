@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Flower Pickup List</title>
+<style>
+:root{--pine:#0b3320;--cream:#fff3df;--gold:#f2c14e;--candy:#e3192f;--muted:#b9d3c1;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pine);color:var(--cream);font:16px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{width:min(900px,100% - 32px);margin:0 auto;padding:24px 0 60px}
+h1{font-size:26px;margin:0 0 4px}
+.muted{color:var(--muted)}
+input,button{font:inherit;border-radius:12px;padding:12px 14px;border:0}
+input{background:var(--cream);color:#1a0f0a;width:100%}
+button{background:var(--candy);color:#fff;font-weight:700;cursor:pointer}
+.row{display:flex;gap:10px;margin:16px 0}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.stats div{background:rgba(255,243,223,.08);border-radius:12px;padding:10px 14px}
+.stats b{display:block;font-size:22px;color:var(--gold)}
+.o{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:14px;border-radius:14px;background:rgba(255,243,223,.06);margin-bottom:10px}
+.o.done{opacity:.45}
+.o input[type=checkbox]{width:26px;height:26px;margin:2px 0 0}
+.o .who{font-weight:700;font-size:18px}
+.o .items{margin-top:4px}
+.o .meta{font-size:14px;color:var(--muted)}
+.o .amt{text-align:right;font-weight:700}
+.ref{color:#ffb3ba;font-size:14px}
+.err{color:#ffb3ba;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Flower pickup list</h1>
+  <p class="muted">Paid flower pre-orders from Square. Search by dancer or buyer, and tick an order once it's handed over (ticks are saved on this device only).</p>
+  <form class="row" id="login"><input id="pin" type="password" inputmode="numeric" placeholder="Door PIN" autocomplete="current-password"><button>Open</button></form>
+  <div id="app" hidden>
+    <div class="stats" id="stats"></div>
+    <div class="row"><input id="q" placeholder="Search dancer or buyer name"><button type="button" id="reload">Refresh</button><button type="button" id="csv">CSV</button></div>
+    <div id="list"></div>
+  </div>
+  <div class="err" id="err"></div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+let orders = [], pin = "";
+let done = {};
+try { done = JSON.parse(localStorage.getItem("flower-done") || "{}"); } catch {}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+async function load() {
+  $("#err").textContent = "Loading…";
+  const res = await fetch("/api/flowers-orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin }) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { $("#err").textContent = data.error || "Couldn't load orders"; return false; }
+  orders = data.orders.sort((a, b) => a.dancer.localeCompare(b.dancer));
+  $("#err").textContent = "";
+  draw();
+  return true;
+}
+function draw() {
+  const q = $("#q").value.trim().toLowerCase();
+  const tally = {};
+  let total = 0;
+  orders.forEach((o) => { total += o.total - o.refunded; o.items.forEach((i) => (tally[i.name] = (tally[i.name] || 0) + i.qty)); });
+  $("#stats").innerHTML = `<div><b>${orders.length}</b>orders</div><div><b>$${total.toFixed(2)}</b>collected</div>` +
+    Object.entries(tally).map(([n, c]) => `<div><b>${c}</b>${esc(n.replace(" Bouquet", ""))}</div>`).join("");
+  $("#list").innerHTML = orders.filter((o) => !q || (o.dancer + " " + o.buyer).toLowerCase().includes(q)).map((o) => `
+    <label class="o ${done[o.id] ? "done" : ""}">
+      <input type="checkbox" data-id="${esc(o.id)}" ${done[o.id] ? "checked" : ""}>
+      <div><div class="who">For ${esc(o.dancer)}</div>
+        <div class="items">${o.items.map((i) => `${i.qty} × ${esc(i.name)}`).join("<br>")}</div>
+        <div class="meta">Ordered by ${esc(o.buyer)}${o.phone ? " · " + esc(o.phone) : ""} · ${esc(o.email)}</div>
+        ${o.refunded ? `<div class="ref">Refunded $${o.refunded.toFixed(2)}</div>` : ""}</div>
+      <div class="amt">$${o.total.toFixed(2)}</div>
+    </label>`).join("") || `<p class="muted">No orders yet.</p>`;
+}
+$("#login").addEventListener("submit", async (e) => { e.preventDefault(); pin = $("#pin").value; if (await load()) { $("#login").hidden = true; $("#app").hidden = false; } });
+$("#q").addEventListener("input", draw);
+$("#reload").addEventListener("click", load);
+$("#list").addEventListener("change", (e) => { const id = e.target.dataset.id; if (!id) return; done[id] = e.target.checked; try { localStorage.setItem("flower-done", JSON.stringify(done)); } catch {} draw(); });
+$("#csv").addEventListener("click", () => {
+  const rows = [["Dancer", "Buyer", "Email", "Phone", "Items", "Total", "Refunded", "Order"]].concat(orders.map((o) => [o.dancer, o.buyer, o.email, o.phone, o.items.map((i) => `${i.qty} x ${i.name}`).join("; "), o.total, o.refunded, o.id]));
+  const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "flower-orders.csv"; a.click();
+});
+</script>
+</body>
+</html>

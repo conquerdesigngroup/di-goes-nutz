@@ -19,3 +19,12 @@ items whose name matches `TICKET_ITEM_MATCH` (default `nut`) count as show ticke
 Environment variables (set in Vercel, never in the repo): `DATABASE_URL`, `RESEND_API_KEY`, `DOOR_PIN`,
 `SQUARE_ACCESS_TOKEN`, `SQUARE_WEBHOOK_SIGNATURE_KEY`, and optionally `SQUARE_WEBHOOK_URL`,
 `TICKET_FROM`, `TICKET_REPLY_TO`, `TICKET_ITEM_MATCH`.
+
+## Flower pre-orders
+
+`/flowers` sells show bouquets ahead of time. The page posts the cart to `/api/flowers-checkout`, which
+prices it on the server (`lib/flowers.js`) and returns a one-off Square checkout link for that cart. The
+Square order is tagged `metadata.kind = "flowers"` and carries the dancer's and buyer's names, so these
+sales never turn into show tickets. `/flowers/list` is the pickup list for the flower table (same
+`DOOR_PIN` as `/door`). Optional env vars: `SQUARE_LOCATION_ID` (otherwise the first active location),
+`FLOWERS_CLOSED=1` to stop pre-orders.
