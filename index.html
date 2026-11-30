@@ -419,6 +419,16 @@ html.centered .gifts{grid-template-columns:repeat(4,minmax(0,1fr));max-width:860
 html.centered .duo{grid-template-columns:1fr}
 html.centered .namegen{display:block}
 }
+/* flowers pre-order teaser */
+.flw-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 auto 28px;max-width:760px}
+.flw{background:var(--cream);color:var(--ink);border-radius:18px;padding:18px 14px 16px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.25);position:relative}
+.flw .em{font-size:34px;line-height:1;display:block;margin-bottom:8px}
+.flw b{display:block;font-family:var(--display);font-weight:400;font-size:clamp(17px,2.4vw,21px);line-height:1.1}
+.flw small{display:block;color:#6b5a4a;font-size:14px;margin-top:4px}
+.flw .p{position:absolute;top:-12px;right:-8px;background:var(--gold);color:var(--ink);font-family:var(--display);font-size:20px;border-radius:999px;padding:6px 12px;transform:rotate(6deg);box-shadow:0 3px 0 #b8892a}
+.flw-cta{text-align:center}
+.flw-cta p{color:var(--muted);margin-top:14px;font-size:15px}
+@media (max-width:620px){.flw-grid{grid-template-columns:1fr;max-width:360px}}
 </style>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -739,6 +749,25 @@ Get Tickets
 <div class="barcode" aria-hidden="true"></div>
 </div>
 </article>
+</div>
+</section>
+<!-- FLOWERS -->
+<section class="band" id="flowers" aria-labelledby="flwTitle">
+<div class="wrap">
+<div class="sec-head" data-reveal>
+<span class="eyebrow">Flower pre-orders</span>
+<h2 id="flwTitle">Flowers for your <span class="red">star</span></h2>
+<p class="lede">Pre-order a bouquet now and pick it up at the show. Hand it to your dancer after the final bow.</p>
+</div>
+<div class="flw-grid" data-reveal>
+<div class="flw"><span class="p">$15</span><span class="em" aria-hidden="true">🌸</span><b>Clara's Christmas</b><small>Carnations</small></div>
+<div class="flw"><span class="p">$25</span><span class="em" aria-hidden="true">💐</span><b>Sugar Plum Wishes</b><small>Mixed roses and carnations</small></div>
+<div class="flw"><span class="p">$40</span><span class="em" aria-hidden="true">🌹</span><b>Nutcracker Magic</b><small>Roses</small></div>
+</div>
+<div class="flw-cta" data-reveal>
+<a class="btn" href="/flowers">Pre-order Flowers</a>
+<p>Pick up at the DIDC flower table in the lobby on show day</p>
+</div>
 </div>
 </section>
 <!-- FINALE -->
